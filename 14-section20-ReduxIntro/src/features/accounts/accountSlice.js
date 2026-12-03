@@ -19,12 +19,17 @@ const accountSlice = createSlice({
       state.balance -= action.payload;
       state.isLoading = false;
     },
-    requestLoan(state, action) {
-      if (state.loan > 0) return;
+    requestLoan: {
+      prepare(amount, purpose) {
+        return { payload: { amount, purpose } };
+      },
+      reducer(state, action) {
+        if (state.loan > 0) return;
 
-      state.loan = action.payload.amount;
-      state.loanPurpose = action.payload.purpose;
-      state.balance += action.payload.amount;
+        state.loan = action.payload.amount;
+        state.loanPurpose = action.payload.purpose;
+        state.balance += action.payload.amount;
+      },
     },
     payLoan(state) {
       state.balance -= state.loan;
@@ -37,8 +42,27 @@ const accountSlice = createSlice({
   },
 });
 
-export const { deposit, withdraw, requestLoan, payLoan, convertingCurrency } =
+export const { withdraw, requestLoan, payLoan, convertingCurrency } =
   accountSlice.actions;
+
+export function deposit(amount, currency) {
+  if (currency === "USD") return { type: "account/deposit", payload: amount };
+
+  return async function (dispatch, getState) {
+    dispatch({ type: "account/convertingCurrency" });
+    // API call to convert currency
+    const res = await fetch(
+      `https://api.frankfurter.dev/v2/rate/${currency}/USD`,
+    );
+
+    if (!res.ok) throw new Error("Currency conversion failed");
+
+    const data = await res.json();
+    const convertedAmount = Number((amount * data.rate).toFixed(2));
+
+    dispatch({ type: "account/deposit", payload: convertedAmount });
+  };
+}
 
 export default accountSlice.reducer;
 
