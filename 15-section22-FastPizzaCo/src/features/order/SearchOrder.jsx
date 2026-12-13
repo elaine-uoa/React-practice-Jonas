@@ -15,7 +15,7 @@ function SearchOrder() {
   return (
     <form onSubmit={handleSubmit}>
       <input
-        placaholder="Search order #"
+        placeholder="Search order #"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
